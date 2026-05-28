@@ -456,4 +456,23 @@ class IntegrationTests extends AnyFunSuite with RequestMaker {
     assert(initial && reloaded)
   }
 
+  test("millw fallback version matches the repo pinned mill version") {
+    val root = os.Path(BuildInfo.resourceDir) / os.up / os.up / os.up
+
+    val buildMill = os.read(root / "build.mill")
+    val millw = os.read(root / "millw")
+
+    val pinnedVersion = buildMill.linesIterator
+      .find(_.startsWith("//| mill-version:"))
+      .map(_.stripPrefix("//| mill-version:").trim)
+      .getOrElse(fail("no `//| mill-version:` header in build.mill"))
+
+    val fallbackVersion = millw.linesIterator
+      .find(_.contains("DEFAULT_MILL_VERSION=\""))
+      .map(_.split("DEFAULT_MILL_VERSION=\"")(1).takeWhile(_ != '"'))
+      .getOrElse(fail("no DEFAULT_MILL_VERSION assignment in millw"))
+
+    assert(fallbackVersion == pinnedVersion)
+  }
+
 }
